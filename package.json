@@ -1,0 +1,11 @@
+{
+  "name": "trip-book",
+  "version": "1.0.0",
+  "description": "TripBook — trip planner with budget, itinerary and checklist (0-dep vanilla JS)",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "author": "user",
+  "license": "MIT",
+  "keywords": ["trips", "travel", "budget", "vanilla"]
+}

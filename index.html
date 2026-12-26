@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TripBook — Kế hoạch du lịch</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-emoji">✈️</span> <span>TripBook</span></div>
+    <div class="topbar-stats" id="topbarStats"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="dashboard">📊 Tổng quan</button>
+    <button class="tab" data-view="trips">🗺️ Chuyến đi</button>
+    <button class="tab" data-view="add">➕ Thêm chuyến</button>
+  </nav>
+
+  <main class="content">
+    <!-- Dashboard -->
+    <section class="view active" id="view-dashboard">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="dashboard-grid">
+        <div class="card">
+          <h2>💰 Chi tiêu</h2>
+          <div id="budgetPanel"></div>
+        </div>
+        <div class="card">
+          <h2>⏳ Sắp tới</h2>
+          <div id="upcomingPanel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trips -->
+    <section class="view" id="view-trips">
+      <div class="toolbar">
+        <input id="searchInput" type="text" placeholder="Tìm theo tên/điểm đến...">
+        <select id="statusFilter">
+          <option value="">Tất cả trạng thái</option>
+          <option value="upcoming">Sắp tới</option>
+          <option value="ongoing">Đang đi</option>
+          <option value="completed">Đã đi</option>
+        </select>
+        <select id="sortBy">
+          <option value="startDate">Ngày khởi hành</option>
+          <option value="startDateDesc">Mới nhất trước</option>
+          <option value="budget">Ngân sách cao</option>
+          <option value="spent">Đã chi nhiều</option>
+          <option value="name">Tên A-Z</option>
+        </select>
+      </div>
+      <div class="trips-grid" id="tripsGrid"></div>
+    </section>
+
+    <!-- Add / Edit -->
+    <section class="view" id="view-add">
+      <div class="card">
+        <h2 id="formTitle">➕ Thêm chuyến đi</h2>
+        <form id="tripForm">
+          <label>Emoji
+            <div class="emoji-grid" id="emojiGrid"></div>
+          </label>
+          <label>Tên chuyến
+            <input id="fName" type="text" placeholder="VD: Kỳ nghỉ dưỡng Nha Trang" required maxlength="100">
+          </label>
+          <label>Điểm đến
+            <input id="fDestination" type="text" placeholder="VD: Nha Trang, Khánh Hòa" maxlength="80">
+          </label>
+          <div class="form-row">
+            <label>Ngày khởi hành
+              <input id="fStartDate" type="date" required>
+            </label>
+            <label>Ngày kết thúc
+              <input id="fEndDate" type="date">
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Ngân sách (VND)
+              <input id="fBudget" type="number" min="0" step="10000" value="3000000">
+            </label>
+            <label>Đã chi (VND)
+              <input id="fSpent" type="number" min="0" step="10000" value="0">
+            </label>
+          </div>
+          <label>Ghi chú
+            <textarea id="fNotes" rows="3" placeholder="Ghi chú..." maxlength="300"></textarea>
+          </label>
+          <fieldset class="checklist-box">
+            <legend>Danh sách kiểm tra (<span id="checklistCount">0</span>/30)</legend>
+            <ul id="checklistList"></ul>
+            <div class="checklist-add">
+              <input id="fChecklist" type="text" placeholder="Thêm item rồi Enter..." maxlength="120">
+              <button type="button" class="btn-mini" id="btnAddChecklist">+ Thêm</button>
+            </div>
+          </fieldset>
+          <div class="form-actions">
+            <button class="btn-primary" type="submit">Lưu chuyến đi</button>
+            <button type="button" class="btn-ghost" id="btnCancelEdit" style="display:none">Hủy</button>
+            <button type="button" class="btn-danger" id="btnDelete" style="display:none">🗑️ Xóa</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">TripBook · Kế hoạch du lịch — lưu trên máy bạn</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
