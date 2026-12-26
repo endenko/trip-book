@@ -208,3 +208,49 @@ export function formatDate(iso) {
 export function formatMoney(n) {
   return `${Math.round(Number(n) || 0).toLocaleString('vi-VN')} ₫`;
 }
+
+// ---------- v2: countdown + export ----------
+export function daysUntil(startDate, today = dateStr()) {
+  if (!startDate) return null;
+  const d = new Date(startDate) - new Date(today);
+  return Math.round(d / 86400000);
+}
+
+export function costPerDay(trip) {
+  const days = daysBetween(trip?.startDate, trip?.endDate);
+  if (!days || !trip?.spent) return 0;
+  return Math.round(trip.spent / days);
+}
+
+export function exportTripMarkdown(trip) {
+  if (!trip) return '';
+  const lines = [`# ${trip.emoji || '✈️'} ${trip.name}`, ''];
+  lines.push(`- 📍 ${trip.destination || '—'}`);
+  lines.push(`- 🗓️ ${trip.startDate || '—'} → ${trip.endDate || '—'} (${daysBetween(trip.startDate, trip.endDate)} ngày)`);
+  lines.push(`- 💰 Ngân sách: ${formatMoney(trip.budget)} · Đã chi: ${formatMoney(trip.spent)} (${budgetPercent(trip)}%)`);
+  if (trip.notes) lines.push(`- 📝 ${trip.notes}`);
+  if (trip.checklist?.length) {
+    lines.push('', '## Checklist');
+    for (const i of trip.checklist) lines.push(`- [${i.done ? 'x' : ' '}] ${i.text}`);
+  }
+  return lines.join('\n');
+}
+
+export function exportAllTripsMarkdown(state) {
+  const trips = [...(state?.trips || [])].sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'));
+  if (!trips.length) return '';
+  const lines = ['# ✈️ TripBook — Kế hoạch du lịch', '', `> ${trips.length} chuyến · ${new Date().toLocaleString('vi-VN')}`, '', '---', ''];
+  for (const t of trips) {
+    lines.push(exportTripMarkdown(t));
+    lines.push('', '---', '');
+  }
+  return lines.join('\n');
+}
+
+export function addSpend(state, tripId, delta) {
+  const trips = (state?.trips || []).map(t => {
+    if (t.id !== tripId) return t;
+    return { ...t, spent: Math.max(0, (t.spent || 0) + delta), updatedAt: new Date().toISOString() };
+  });
+  return { version: 1, trips };
+}

@@ -161,3 +161,46 @@ test('seed data structure', () => {
   assert.ok(SEED_TRIPS.length >= 4);
   assert.ok(SEED_TRIPS.every(t => t.name));
 });
+
+import { daysUntil, costPerDay, exportTripMarkdown, exportAllTripsMarkdown, addSpend } from '../js/utils.js';
+
+test('daysUntil returns signed diff', () => {
+  const t = dateStr();
+  assert.equal(daysUntil(dateStr(addDays(t, 5)), t), 5);
+  assert.equal(daysUntil(dateStr(addDays(t, -2)), t), -2);
+  assert.equal(daysUntil('', t), null);
+});
+
+test('costPerDay averages spent over days', () => {
+  const trip = { startDate: '2026-12-01', endDate: '2026-12-05', spent: 100000 };
+  assert.equal(costPerDay(trip), 20000);
+  assert.equal(costPerDay({ startDate: '', endDate: '', spent: 100 }), 0);
+});
+
+test('exportTripMarkdown produces doc with trip fields', () => {
+  const t = { name: 'Beach', emoji: '🏖️', destination: 'Nha Trang', startDate: '2026-12-31', endDate: '2027-01-05', budget: 5000000, spent: 1500000, notes: 'beach trip', checklist: [{ id: 'i-1', text: 'buy tickets', done: true }] };
+  const md = exportTripMarkdown(t);
+  assert.ok(md.includes('Beach'));
+  assert.ok(md.includes('Nha Trang'));
+  assert.ok(md.includes('[x] buy tickets'));
+});
+
+test('exportAllTripsMarkdown doc with all trips', () => {
+  const s = { trips: [
+    { name: 'A', emoji: '✈️', destination: 'X', startDate: '2026-12-01', endDate: '2026-12-05', budget: 100, spent: 50, notes: '', checklist: [] },
+    { name: 'B', emoji: '🏔️', destination: 'Y', startDate: '2026-12-10', endDate: '2026-12-15', budget: 200, spent: 100, notes: '', checklist: [] },
+  ]};
+  const md = exportAllTripsMarkdown(s);
+  assert.ok(md.includes('TripBook'));
+  assert.ok(md.includes('A'));
+  assert.ok(md.includes('B'));
+  assert.equal(exportAllTripsMarkdown({ trips: [] }), '');
+});
+
+test('addSpend increases spent, clamps to non-negative', () => {
+  const s = { version: 1, trips: [{ id: 'a', name: 'T', spent: 100000 }, { id: 'b', name: 'U', spent: 0 }] };
+  const out = addSpend(s, 'a', 50000);
+  assert.equal(out.trips[0].spent, 150000);
+  const out2 = addSpend(out, 'b', -5000);
+  assert.equal(out2.trips[1].spent, 0);
+});

@@ -4,7 +4,8 @@ import {
   tripCount, tripStatus, checklistProgress, budgetPercent, overspent,
   stats, filterTrips, sortTrips, addTrip, updateTrip, deleteTrip,
   toggleChecklist, addChecklistItem, deleteChecklistItem,
-  formatDate, formatMoney, daysBetween, genId, dateStr,
+  formatDate, formatMoney, daysBetween, daysUntil, costPerDay,
+  exportTripMarkdown, exportAllTripsMarkdown, addSpend, genId, dateStr,
 } from './js/utils.js';
 import { SEED_TRIPS } from './js/data.js';
 
@@ -82,7 +83,7 @@ function renderDashboard() {
     ? upcoming.map(t => `
       <div class="upcoming-item" data-id="${t.id}">
         <div class="up-emoji">${escapeHtml(t.emoji)}</div>
-        <div><div class="up-name">${escapeHtml(t.name)}</div><div class="up-detail">${escapeHtml(t.destination)} · ${formatDate(t.startDate)} → ${formatDate(t.endDate)}</div></div>
+        <div><div class="up-name">${escapeHtml(t.name)}</div><div class="up-detail">${escapeHtml(t.destination)} · ${formatDate(t.startDate)} → ${formatDate(t.endDate)}</div><div class="up-countdown">⏳ Còn ${daysUntil(t.startDate)} ngày</div></div>
       </div>`).join('')
     : '<div class="empty">Không có chuyến đi sắp tới</div>';
   $('upcomingPanel').querySelectorAll('.upcoming-item').forEach(el => {
@@ -105,7 +106,18 @@ function renderTrips() {
     : '<div class="empty">Không có chuyến đi nào phù hợp ✈️</div>';
 
   $('tripsGrid').querySelectorAll('.trip-card').forEach(el => {
-    el.addEventListener('click', () => openEdit(el.dataset.id));
+    el.addEventListener('click', e => {
+      const act = e.target.closest('[data-action]');
+      if (act && act.dataset.action === 'spend') {
+        e.stopPropagation();
+        state = addSpend(state, el.dataset.id, Number(act.dataset.amount) || 0);
+        save();
+        renderTrips();
+        toast('Đã cập nhật chi tiêu 💰');
+        return;
+      }
+      openEdit(el.dataset.id);
+    });
   });
 }
 
@@ -125,14 +137,21 @@ function renderTripCard(t) {
         </div>
         <span class="trip-status ${status}">${escapeHtml(label)}</span>
       </div>
-      <div class="trip-dates">🗓️ ${formatDate(t.startDate)} → ${formatDate(t.endDate)} · ${days} ngày</div>
+      <div class="trip-dates">🗓️ ${formatDate(t.startDate)} → ${formatDate(t.endDate)} · ${days} ngày${
+        status === 'upcoming' && daysUntil(t.startDate) !== null ? `<span class="trip-day-badge">⏳ ${daysUntil(t.startDate)} ngày</span>` : ''
+      }</div>
       <div class="trip-meter">
         <label><span>💰 Chi tiêu ${overspent(t) ? '(quá mức)' : ''}</span><span>${formatMoney(t.spent)} / ${formatMoney(t.budget)} (${pct}%)</span></label>
         <div class="meter"><div class="meter-fill ${overspent(t) ? 'over' : 'accent'}" style="width:${Math.min(100, pct)}%"></div></div>
       </div>
       <div class="trip-meter">
-        <label><span>✅ Checklist</span><span>${ck}%</span></label>
+        <label><span>✅ Checklist</span><span>${ck}% · 💵 ${formatMoney(costPerDay(t))}/ngày</span></label>
         <div class="meter"><div class="meter-fill green" style="width:${ck}%"></div></div>
+      </div>
+      <div class="trip-actions">
+        <button class="qa-btn-50" data-action="spend" data-amount="50000">+50K</button>
+        <button class="qa-btn-100" data-action="spend" data-amount="100000">+100K</button>
+        <button class="qa-btn-500" data-action="spend" data-amount="500000">+500K</button>
       </div>
     </div>`;
 }
@@ -221,6 +240,26 @@ function addChecklistItemFromInput() {
   renderChecklistList();
 }
 
+function downloadMarkdown(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportAll() {
+  const md = exportAllTripsMarkdown(state);
+  if (!md) { toast('Không có chuyến đi nào để xuất'); return; }
+  downloadMarkdown(`trip-book-export-${new Date().toISOString().slice(0, 10)}.md`, md);
+  toast('Đã xuất kế hoạch 📤');
+}
+
+// ---------- form ----------
 function submitForm(e) {
   e.preventDefault();
   const name = $('fName').value.trim();
@@ -271,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('tripForm').addEventListener('submit', submitForm);
   $('btnCancelEdit').addEventListener('click', () => { clearForm(); setView('trips'); });
   $('btnDelete').addEventListener('click', deleteTripClick);
+  $('btnExport').addEventListener('click', exportAll);
   $('btnAddChecklist').addEventListener('click', addChecklistItemFromInput);
   $('fChecklist').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addChecklistItemFromInput(); } });
   clearForm();
